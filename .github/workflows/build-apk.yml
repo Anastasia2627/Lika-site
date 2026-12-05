@@ -25,9 +25,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Test voice detection and timing
+        run: node tests/voice-core.cjs
       - name: Compile release
         run: |
-          sed -i "s/applicationId 'ua.likastar'/applicationId 'ua.likastar.sing'/; s/versionCode 1/versionCode 4/; s/versionName '1.0'/versionName '1.3'/" app/build.gradle
+          sed -i "s/applicationId 'ua.likastar'/applicationId 'ua.likastar.living'/; s/versionCode 1/versionCode 4/; s/versionName '1.0'/versionName '1.3'/" app/build.gradle
           gradle --no-daemon :app:assembleRelease
       - name: Align, sign and verify release APK
         env:
@@ -44,11 +46,16 @@ jobs:
           fi
           export RELEASE_PASSWORD
           "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$KEY" --ks-key-alias lika --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out LikaStar-1.3.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs LikaStar-1.3.apk
-          "$BT/zipalign" -c -v 4 LikaStar-1.3.apk
-          "$BT/aapt" dump badging LikaStar-1.3.apk
+          "$BT/apksigner" sign --ks "$KEY" --ks-key-alias lika --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out LikaStar-1.4.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs LikaStar-1.4.apk
+          "$BT/zipalign" -c -v 4 LikaStar-1.4.apk
+          "$BT/aapt" dump badging LikaStar-1.4.apk
           rm -f "$KEY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LikaStar-signed-candidate
+          path: LikaStar-1.4.apk
+          if-no-files-found: error
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -63,13 +70,13 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            adb install --no-incremental LikaStar-1.3.apk
-            adb shell pm path ua.likastar.sing
-            adb shell pm grant ua.likastar.sing android.permission.RECORD_AUDIO
-            adb shell am start -W -n ua.likastar.sing/ua.likastar.MainActivity
+            adb install --no-incremental LikaStar-1.4.apk
+            adb shell pm path ua.likastar.living
+            adb shell pm grant ua.likastar.living android.permission.RECORD_AUDIO
+            adb shell am start -W -n ua.likastar.living/ua.likastar.MainActivity
             sleep 8
-            adb shell pidof ua.likastar.sing
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep ua.likastar.sing
+            adb shell pidof ua.likastar.living
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep ua.likastar.living
             adb exec-out screencap -p > lika-screen.png
             adb shell uiautomator dump /sdcard/lika-window.xml || true
             adb pull /sdcard/lika-window.xml lika-window.xml || true
@@ -77,6 +84,6 @@ jobs:
         with:
           name: LikaStar-APK
           path: |
-            LikaStar-1.3.apk
+            LikaStar-1.4.apk
             lika-screen.png
           if-no-files-found: error
