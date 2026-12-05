@@ -16,3 +16,10 @@ for(let i=0;i<20;i++)assert(!env.advanceVoice(s,false,85,3200+i*85,false).praise
 console.log('JS syntax, synthetic audio detection, pause hold, cooldown and praise suppression passed.');
 
 assert(html.includes('function changeScene(s)'));assert(html.includes('function touchBunny(s)'));assert(html.includes('function musicLevel()'));assert(html.includes('softMotion'));assert(html.includes('friendlyChime'));
+
+const backup=html.split('/* BACKUP_CORE_START */')[1].split('/* BACKUP_CORE_END */')[0];vm.runInContext(backup,env);
+const clean=env.sanitizeBackup({format:'likastar-progress-1',album:{0:3,1:-4,2:4.5,3:1000000,99:4},settings:{voice:false,musicVolume:9,scene:'bogus',outfit:'rose',effects:'bad'}},['garden'],['rose'],18);
+assert.equal(JSON.stringify(clean),JSON.stringify({album:{0:3,3:99999},settings:{voice:false,musicVolume:.65,outfit:'rose'}}));
+assert.throws(()=>env.sanitizeBackup({format:'other',album:{}},[],[],18));
+assert(html.includes('function audienceArt()'));assert(html.includes('function pianoView()'));assert(html.includes('function dressView()'));assert(html.includes('function bubbleView()'));assert(html.includes('function bloomFlower(s)'));
+console.log('Portable backup validation passed.');

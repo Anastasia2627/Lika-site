@@ -17,7 +17,8 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String HOST = "lika.local";
-    private static final int MIC = 40, PICK = 41;
+    private static final int MIC = 40, PICK = 41, EXPORT = 42;
+    private String pendingBackup;
     private WebView web;
     private PermissionRequest pending;
     private ValueCallback<Uri[]> fileCallback;
@@ -75,7 +76,9 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE);
+                boolean json = false;
+                for (String type : params.getAcceptTypes()) if (type != null && (type.contains("json") || type.equals(".json"))) json = true;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(json ? "*/*" : "audio/*").addCategory(Intent.CATEGORY_OPENABLE);
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
                 try { startActivityForResult(intent, PICK); }
                 catch (ActivityNotFoundException e) { callback.onReceiveValue(null); fileCallback = null; Toast.makeText(MainActivity.this,"Не вдалося відкрити файли",Toast.LENGTH_SHORT).show(); }
@@ -108,6 +111,17 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request,result,data);
+        if(request == EXPORT) {
+            String json=pendingBackup; pendingBackup=null;
+            if(result==RESULT_OK && data!=null && data.getData()!=null && json!=null) {
+                try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData(),"w")){
+                    if(out==null)throw new IOException("No stream");
+                    out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    backupResult("Копію збережено.");
+                } catch(Exception e){backupResult("Не вдалося зберегти копію.");}
+            } else backupResult("Збереження скасовано.");
+            return;
+        }
         if (request != PICK || fileCallback == null) return;
         Uri[] selected = null;
         if (result == RESULT_OK && data != null) {
@@ -116,7 +130,21 @@ public class MainActivity extends Activity {
         }
         fileCallback.onReceiveValue(selected); fileCallback=null;
     }
+    private void backupResult(String message) {
+        if(web!=null)web.evaluateJavascript("window.likaBackupResult && window.likaBackupResult("+org.json.JSONObject.quote(message)+")",null);
+    }
     private class Bridge {
+        @JavascriptInterface public void exportBackup(String json) {
+            if(json==null||json.length()>100000)return;
+            runOnUiThread(()->{
+                if(!alive || pendingBackup!=null)return;
+                pendingBackup=json;
+                Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE);
+                intent.putExtra(Intent.EXTRA_TITLE,"LikaStar-progress.json");
+                try{startActivityForResult(intent,EXPORT);}
+                catch(ActivityNotFoundException e){pendingBackup=null;backupResult("Не вдалося відкрити сховище.");}
+            });
+        }
         @JavascriptInterface public boolean hasVoice() { return speechReady; }
         @JavascriptInterface public void speak(String line) { runOnUiThread(() -> { if (alive && speechReady && tts != null) tts.speak(line, TextToSpeech.QUEUE_FLUSH, null, "praise"); }); }
         @JavascriptInterface public void stopSpeech() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
