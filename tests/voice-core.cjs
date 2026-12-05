@@ -14,3 +14,5 @@ for(let i=1;i<=35;i++){const r=env.advanceVoice(s,true,85,i*85,false);stars+=+r.
 assert.equal(stars,1);assert.equal(praises,1);assert(env.advanceVoice(s,false,85,3060,false).singing);assert(!env.advanceVoice(s,true,85,3150,true).singing);
 for(let i=0;i<20;i++)assert(!env.advanceVoice(s,false,85,3200+i*85,false).praise);
 console.log('JS syntax, synthetic audio detection, pause hold, cooldown and praise suppression passed.');
+
+assert(html.includes('function changeScene(s)'));assert(html.includes('function touchBunny(s)'));assert(html.includes('function musicLevel()'));assert(html.includes('softMotion'));assert(html.includes('friendlyChime'));

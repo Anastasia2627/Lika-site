@@ -22,7 +22,7 @@ public class MainActivity extends Activity {
     private PermissionRequest pending;
     private ValueCallback<Uri[]> fileCallback;
     private TextToSpeech tts;
-    private boolean speechReady = false;
+    private volatile boolean speechReady = false;
     private boolean alive = true;
 
     @Override public void onCreate(Bundle state) {
@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
         fileCallback.onReceiveValue(selected); fileCallback=null;
     }
     private class Bridge {
+        @JavascriptInterface public boolean hasVoice() { return speechReady; }
         @JavascriptInterface public void speak(String line) { runOnUiThread(() -> { if (alive && speechReady && tts != null) tts.speak(line, TextToSpeech.QUEUE_FLUSH, null, "praise"); }); }
         @JavascriptInterface public void stopSpeech() { runOnUiThread(() -> { if (tts != null) tts.stop(); }); }
         @JavascriptInterface public void exitApp() { runOnUiThread(() -> finish()); }

@@ -29,7 +29,7 @@ jobs:
         run: node tests/voice-core.cjs
       - name: Compile release
         run: |
-          sed -i "s/applicationId 'ua.likastar'/applicationId 'ua.likastar.living'/; s/versionCode 1/versionCode 4/; s/versionName '1.0'/versionName '1.3'/" app/build.gradle
+          sed -i "s/applicationId 'ua.likastar'/applicationId 'ua.likastar.stage'/; s/versionCode 1/versionCode 4/; s/versionName '1.0'/versionName '1.3'/" app/build.gradle
           gradle --no-daemon :app:assembleRelease
       - name: Align, sign and verify release APK
         env:
@@ -46,15 +46,15 @@ jobs:
           fi
           export RELEASE_PASSWORD
           "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$KEY" --ks-key-alias lika --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out LikaStar-1.4.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --verbose --print-certs LikaStar-1.4.apk
-          "$BT/zipalign" -c -v 4 LikaStar-1.4.apk
-          "$BT/aapt" dump badging LikaStar-1.4.apk
+          "$BT/apksigner" sign --ks "$KEY" --ks-key-alias lika --ks-pass env:RELEASE_PASSWORD --key-pass env:RELEASE_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out LikaStar-1.5.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --verbose --print-certs LikaStar-1.5.apk
+          "$BT/zipalign" -c -v 4 LikaStar-1.5.apk
+          "$BT/aapt" dump badging LikaStar-1.5.apk
           rm -f "$KEY"
       - uses: actions/upload-artifact@v4
         with:
           name: LikaStar-signed-candidate
-          path: LikaStar-1.4.apk
+          path: LikaStar-1.5.apk
           if-no-files-found: error
       - name: Enable KVM
         run: |
@@ -70,13 +70,13 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            adb install --no-incremental LikaStar-1.4.apk
-            adb shell pm path ua.likastar.living
-            adb shell pm grant ua.likastar.living android.permission.RECORD_AUDIO
-            adb shell am start -W -n ua.likastar.living/ua.likastar.MainActivity
+            adb install --no-incremental LikaStar-1.5.apk
+            adb shell pm path ua.likastar.stage
+            adb shell pm grant ua.likastar.stage android.permission.RECORD_AUDIO
+            adb shell am start -W -n ua.likastar.stage/ua.likastar.MainActivity
             sleep 8
-            adb shell pidof ua.likastar.living
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep ua.likastar.living
+            adb shell pidof ua.likastar.stage
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep ua.likastar.stage
             adb exec-out screencap -p > lika-screen.png
             adb shell uiautomator dump /sdcard/lika-window.xml || true
             adb pull /sdcard/lika-window.xml lika-window.xml || true
@@ -84,6 +84,6 @@ jobs:
         with:
           name: LikaStar-APK
           path: |
-            LikaStar-1.4.apk
+            LikaStar-1.5.apk
             lika-screen.png
           if-no-files-found: error
